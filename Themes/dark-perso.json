@@ -1,5 +1,7 @@
 {
+  "$schema": "vscode://schemas/color-theme",
   "name": "GitHub Dark Perso",
+  "type": "dark",
   "colors": {
     "focusBorder": "#1F6FEB",
     "foreground": "#FFFFFF",
@@ -158,8 +160,8 @@
     "debugConsole.sourceForeground": "#e3b341",
     "debugConsoleInputIcon.foreground": "#bc8cff",
     "debugTokenExpression.name": "#79c0ff",
-    "debugTokenExpression.value": "75B6FF",
-    "debugTokenExpression.string": "75B6FF",
+    "debugTokenExpression.value": "#75B6FF",
+    "debugTokenExpression.string": "#75B6FF",
     "debugTokenExpression.boolean": "#56d364",
     "debugTokenExpression.number": "#56d364",
     "debugTokenExpression.error": "#ffa198",
@@ -195,18 +197,7 @@
     "symbolIcon.typeParameterForeground": "#79c0ff",
     "symbolIcon.unitForeground": "#58a6ff",
     "symbolIcon.variableForeground": "#f0883e",
-    "symbolIcon.constantForeground": [
-      "#aff5b4",
-      "#7ee787",
-      "#56d364",
-      "#3fb950",
-      "#2ea043",
-      "#238636",
-      "#196c2e",
-      "#0f5323",
-      "#033a16",
-      "#04260f"
-    ],
+    "symbolIcon.constantForeground": "#75B6FF",
     "terminal.foreground": "#FFFFFF",
     "terminal.ansiBlack": "#484f58",
     "terminal.ansiRed": "#ff7b72",
@@ -427,7 +418,7 @@
         "string.regexp"
       ],
       "settings": {
-        "foreground": "75B6FF"
+        "foreground": "#75B6FF"
       }
     },
     {
@@ -438,7 +429,7 @@
         "string.regexp string.regexp.arbitrary-repitition"
       ],
       "settings": {
-        "foreground": "75B6FF"
+        "foreground": "#75B6FF"
       }
     },
     {
@@ -631,7 +622,7 @@
         "string.other.link"
       ],
       "settings": {
-        "foreground": "75B6FF",
+        "foreground": "#75B6FF",
         "fontStyle": "underline"
       }
     }

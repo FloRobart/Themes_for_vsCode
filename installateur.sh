@@ -1,190 +1,109 @@
 #!/bin/bash
 
-# Ce fichier fait partie du projet Thème for vscode
+# This file is part of the "Themes for vscode" project
 # Copyright (C) 2024 Floris Robart <florobart.github@gmail.com>
 
-#==========================================#
-# Vérification de l'installation de vscode #
-#==========================================#
-function verifVsCodeInstallation()
-{
-    verifVsCodeInstallation=$(code --version > /dev/null 2>&1 && echo 0 || echo 1)
-    if [ $verifVsCodeInstallation -ne 0 ]
-    then
-        echo 'Visual Studio Code n'\''est pas installé, Voulez-vous l'\''installer ? (y/n)'
-        read reponse
-        [[ ${reponse} =~ ^[yY]([eE][sS])?$ ]] && { installationVsCode || { erreur=0 ; return 1 ; }; } || { echo 'Visual studio Code ne sera pas installé' ; erreur=1 ; return 1 ; }
-    else
-        echo 'Visual studio Code est déjà installé'
-    fi
+#
+# Installs the "GitHub Dark Perso" theme in VS Code for the current user, on any Linux distribution.
+# On Debian / Ubuntu, the .deb package does the same thing (see README.md).
+#
+# The theme is built as a small VS Code extension (see build.sh) and installed with
+# "code --install-extension", the official way to add a theme to VS Code. VS Code also installs
+# the GitHub Theme extension, declared as a dependency of the theme.
+#
+# The previous version of this script copied the theme inside the GitHub Theme extension and
+# edited its package.json: the theme disappeared at every update of that extension.
+#
 
-    return 0
+set -uo pipefail
+
+PROJECT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly PROJECT_DIRECTORY
+readonly PROFILE_LISTER="$PROJECT_DIRECTORY/packaging/list_vscode_profiles.py"
+
+
+# Asks a yes / no question, succeeds when the answer is yes
+ask_yes_no()
+{
+    local answer
+
+    read -r -p "$1 (y/n) " answer
+    [[ $answer =~ ^[yY]([eE][sS])?$ ]]
 }
 
-#========================#
-# Installation de vscode #
-#========================#
-function installationVsCode()
+# Makes sure VS Code is installed, offers to install it with snap otherwise
+ensure_vscode_is_installed()
 {
-    sudo snap install code --classic && { echo 'VsCode à été installé avec succès' ; return 0 ; } || { echo 'Une erreur s'\''est produite lors de l'\''installation de VsCode' ; return 1 ; }
-}
-
-
-
-#=======================================#
-# Demande d'installation du thème perso #
-#=======================================#
-function demandeInstallationThemePerso()
-{
-    echo 'Voulez-vous installer le thème personnalisé ? (y/n)'
-    read reponse
-    return $([[ ${reponse} =~ ^y(es)?$ ]])
-}
-
-
-#================================================#
-# Vérification de l'installation de github thème #
-#================================================#
-function verifExtentionGithubInstallation()
-{
-    verifExtentionGithubInstallation=$(code --list-extensions | grep 'GitHub.github-vscode-theme' > /dev/null 2>&1 && echo 0 || echo 1)
-    if [ $verifExtentionGithubInstallation -ne 0 ]
-    then
-        echo 'L'\''extention Github thème n'\''est pas installé et est obligatoire pour installé le thème personnalisé. Voulez-vous installer l'\''extention ? (y/n)'
-        read reponse
-        if [[ ${reponse} =~ ^[yY]([eE][sS])?$ ]]
-        then
-            echo 'Installation d'\''extention Github thème...'
-            installationExtentionGithubTheme && { echo 'Le thème Github à été installé avec succès' ; return 0 ; } || { echo 'Une erreur est survenue lors de l'\''installation de l'\''extention Github thème' ; return 1 ; }
-        else
-            echo 'L'\''extention Github thème ainsi que le thème lui même ne seront pas installé'
-            return 1
-        fi
-    else
-        echo 'L'\''extention Github thème est déjà installé'
+    if command -v code > /dev/null; then
+        echo "Visual Studio Code est déjà installé"
         return 0
     fi
+
+    if ! ask_yes_no "Visual Studio Code n'est pas installé, voulez-vous l'installer avec snap ?"; then
+        echo "Visual Studio Code ne sera pas installé"
+        return 1
+    fi
+
+    sudo snap install code --classic && hash -r && return 0
+
+    echo "Une erreur s'est produite lors de l'installation de Visual Studio Code" >&2
+    return 1
 }
 
-
-#=============================#
-# Intallation de github thème #
-#=============================#
-function installationExtentionGithubTheme()
+# Builds the theme extension then installs it in every VS Code profile
+install_theme()
 {
-    code --install-extension GitHub.github-vscode-theme && return 0 || return 1
-}
+    local vsix_path
+    local profile_name
 
+    if ! vsix_path="$("$PROJECT_DIRECTORY/build.sh" vsix)"; then
+        echo "Une erreur s'est produite lors de la construction du thème" >&2
+        return 1
+    fi
 
-#=====================================#
-# Copie du fichier contenant le thème #
-#=====================================#
-function copieFichierTheme()
-{
-    #----------------------------------------------------#
-    # récupération de la dernière version de l'extention #
-    #----------------------------------------------------#
-    ensFiles=($(ls -d ~/.vscode/extensions/github.github-vscode-theme-*))
-    IFS=$'\n' ensFiles=($(sort <<<"${ensFiles[*]}")); unset IFS
-
-    # Séparation du nom et des numéros versions
-    i=0
-    for value in "${ensFiles[@]}"
+    while IFS= read -r profile_name
     do
-        versions[$i]=$(echo $value | sed 's/.*-//')
-        versions[$i]=$(retirePoint ${versions[$i]})
-        ((i++))
-    done
-
-    # mise de toute les versions sur le même nombre de chiffre
-    IFS=$'\n' versionsTrie=($(sort -n <<<"${versions[*]}")); unset IFS
-    nbChiffre=${versionsTrie[ ${#versions[@]}-1 ]} ; nbChiffre=${#nbChiffre}
-    i=0
-    for value in "${versionsTrie[@]}"
-    do
-        [[ $nbChiffre -ne ${#value} ]] && versionsTrie[$i]="${versionsTrie[$i]}"'0'
-        ((i++))
-    done
-
-    # récupération de la dernière version
-    IFS=$'\n' versionsTrie=($(sort -n <<<"${versionsTrie[*]}")); unset IFS
-    lastVersion=${versionsTrie[ ${#versions[@]}-1 ]}
-
-    # récupération du nom du dossier correspondant à la dernière version
-    getFolderNameLastversion
-    [[ -z $lastFolder ]] && { lastVersion=$( sed 's/0$//' <<<"${lastVersion}" ) ; getFolderNameLastversion ; }
-    lastFolder=$(sed 's/.*\///' <<<"${lastFolder}")
-
-    #-------------------------------------#
-    # Copie du fichier contenant le thème #
-    #-------------------------------------#
-    cp ./Themes/dark-perso.json ~/.vscode/extensions/$lastFolder/themes/dark-perso.json && return 0 || return 1
+        install_theme_in_profile "$vsix_path" "$profile_name" || return 1
+    done < <(python3 -I "$PROFILE_LISTER")
 }
 
-function getFolderNameLastversion()
+# Installs the theme extension in one VS Code profile ("" for the default profile)
+install_theme_in_profile()
 {
-    i=0
-    for value in "${ensFiles[@]}"
-    do
-        if [[ $(retirePoint ${versions[$i]}) -eq $lastVersion ]]
-        then
-            lastFolder=$value
-            break
-        fi
-        ((i++))
-    done
+    local vsix_path="$1"
+    local profile_name="$2"
+    local profile_arguments=()
+
+    if [[ -n $profile_name ]]; then
+        profile_arguments=(--profile "$profile_name")
+    fi
+
+    echo "Installation du thème dans le profil VS Code « ${profile_name:-par défaut} »..."
+
+    # --force reinstalls the theme after a modification of the colors, even with the same version number.
+    # The standard input is closed because this command runs inside a "while read" loop.
+    code "${profile_arguments[@]}" --install-extension "$vsix_path" --force < /dev/null && return 0
+
+    echo "Une erreur s'est produite lors de l'installation du thème dans Visual Studio Code" >&2
+    return 1
 }
-
-function retirePoint()
-{
-    echo $( echo $1 | sed 's/\.//' | sed 's/\.//' )
-}
-
-
-#============================================#
-# Ajout du thème au fichier de configuration #
-#============================================#
-function ajoutThemeInFichierConfiguration()
-{
-    configTheme='\"label\": \"GitHub Dark Perso\",\n\t\t\t\t\"uiTheme\": \"vs-dark\",\n\t\t\t\t\"path\": \".\/themes\/dark-perso.json\"'
-    packageFile="$HOME"'/.vscode/extensions/'"$lastFolder"'/package.json'
-    packageFile2="$HOME"'/.vscode/extensions/'"$lastFolder"'/package2.json'
-    sed "s/\"themes\": \[/\"themes\": \[\n\t\t\t{\n\t\t\t\t$configTheme\n\t\t\t},/" $packageFile > $packageFile2 && return 0 || return 1
-}
-
 
 
 #======#
 # Main #
 #======#
-# commande main final
-if verifVsCodeInstallation
-then
-    if demandeInstallationThemePerso
-    then
-        echo 'Installation du thème personnalisé...'
-        if verifExtentionGithubInstallation
-        then
-            echo 'copie du fichier contenant le thème...'
-            if copieFichierTheme
-            then
-                echo 'Ajout du thème au fichier de configuration...'
-                if ajoutThemeInFichierConfiguration
-                then
-                    mv $packageFile2 $packageFile && echo 'Installation réussi' || echo 'Une erreur s'\''est produite lors de la modification du fichier de configuration'
-                else
-                    echo 'Une erreur s'\''est produite lors de la modification du fichier de configuration'
-                fi
-            else
-                echo 'Une erreur s'\''est produite lors de la copie du fichier contenant le thème'
-            fi
-        fi
-    else
-        echo 'Le thème personnalisé ne sera pas installé'
+main()
+{
+    ensure_vscode_is_installed || exit 1
+
+    if ! ask_yes_no "Voulez-vous installer le thème personnalisé (et l'extension GitHub Theme dont il dépend) ?"; then
+        echo "Le thème personnalisé ne sera pas installé"
+        exit 0
     fi
-else
-    if [ $erreur -eq 0 ]
-    then
-        echo 'Une erreur s'\''est produite lors de l'\''installation de VsCode'
-    fi
-fi
+
+    install_theme || exit 1
+
+    echo "Installation réussie : relancez Visual Studio Code puis choisissez le thème « GitHub Dark Perso » (Ctrl+K Ctrl+T)"
+}
+
+main "$@"

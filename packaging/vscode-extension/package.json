@@ -1,0 +1,37 @@
+{
+  "name": "github-dark-perso",
+  "displayName": "GitHub Dark Perso",
+  "description": "AMOLED dark theme with a pure black background, based on the GitHub Theme extension.",
+  "version": "1.0.1",
+  "publisher": "florobart",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FloRobart/Themes_for_vsCode.git"
+  },
+  "engines": {
+    "vscode": "^1.43.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "keywords": [
+    "theme",
+    "dark",
+    "amoled",
+    "black",
+    "github"
+  ],
+  "extensionDependencies": [
+    "GitHub.github-vscode-theme"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "GitHub Dark Perso",
+        "uiTheme": "vs-dark",
+        "path": "./themes/dark-perso.json"
+      }
+    ]
+  }
+}

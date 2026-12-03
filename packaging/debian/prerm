@@ -1,0 +1,64 @@
+#!/bin/sh
+
+# This file is part of the "Themes for vscode" project
+# Copyright (C) 2024 Floris Robart <florobart.github@gmail.com>
+
+#
+# Debian "prerm" script: removes the theme from VS Code for the users of this computer
+# (see vscode-users.sh for the list of users) when the package is removed, not upgraded.
+#
+# VS Code and the GitHub Theme extension are kept: they may be used without this theme.
+#
+
+set -e
+
+. /usr/share/vscode-theme-github-dark-perso/vscode-users.sh
+
+
+# Uninstalls this theme from every VS Code profile of the given user
+uninstall_theme_for_user()
+{
+    local user_name="$1"
+
+    list_vscode_profiles "$user_name" | while IFS= read -r profile_name
+    do
+        uninstall_theme_from_profile "$user_name" "$profile_name"
+    done
+}
+
+# Uninstalls this theme from one VS Code profile of the given user, when it is installed there
+uninstall_theme_from_profile()
+{
+    local user_name="$1"
+    local profile_name="$2"
+    local profile_label
+    profile_label="$(print_profile_label "$profile_name")"
+
+    if ! run_vscode_as_user "$user_name" "$profile_name" --list-extensions | grep -q -i -x "$THEME_EXTENSION_ID"; then
+        return 0
+    fi
+
+    echo "Suppression du thème GitHub Dark Perso pour $user_name, profil VS Code « $profile_label »..."
+
+    run_vscode_as_user "$user_name" "$profile_name" --uninstall-extension "$THEME_EXTENSION_ID" \
+        || print_warning "le thème n'a pas pu être supprimé pour $user_name, profil « $profile_label »"
+}
+
+main()
+{
+    if ! find_vscode_cli > /dev/null; then
+        return 0
+    fi
+
+    for user_name in $(list_target_users)
+    do
+        uninstall_theme_for_user "$user_name"
+    done
+}
+
+
+if [ "$1" = "remove" ]; then
+    main
+fi
+
+exit 0
