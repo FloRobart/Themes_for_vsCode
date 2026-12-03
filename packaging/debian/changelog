@@ -1,0 +1,13 @@
+vscode-theme-github-dark-perso (1.0.1) unstable; urgency=medium
+
+  * Install the theme in every VS Code profile, not only in the default one.
+
+ -- Floris Robart <florobart.github@gmail.com>  Thu, 03 Dec 2026 14:00:00 +0100
+
+vscode-theme-github-dark-perso (1.0.0) unstable; urgency=medium
+
+  * First Debian package: the theme is installed as a standalone VS Code
+    extension instead of being injected into the GitHub Theme extension.
+  * Fix invalid colors in the theme (missing "#", list instead of a color).
+
+ -- Floris Robart <florobart.github@gmail.com>  Thu, 03 Dec 2026 12:00:00 +0100

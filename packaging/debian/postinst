@@ -1,0 +1,79 @@
+#!/bin/sh
+
+# This file is part of the "Themes for vscode" project
+# Copyright (C) 2024 Floris Robart <florobart.github@gmail.com>
+
+#
+# Debian "postinst" script: installs the theme in VS Code for the users of this computer
+# (see vscode-users.sh for the list of users), after installing VS Code if it is missing.
+#
+# Every step is best effort: a network problem must not leave the package half configured
+# in dpkg, so failures are reported as warnings and never stop the installation.
+#
+
+set -e
+
+. /usr/share/vscode-theme-github-dark-perso/vscode-users.sh
+
+
+# Installs VS Code with snap when no VS Code command line tool is found
+install_vscode_if_missing()
+{
+    if find_vscode_cli > /dev/null; then
+        return 0
+    fi
+
+    if ! command -v snap > /dev/null; then
+        print_warning "Visual Studio Code n'est pas installé et snap n'est pas disponible, installez VS Code puis réinstallez ce paquet"
+        return 1
+    fi
+
+    echo "Installation de Visual Studio Code avec snap..."
+    snap install code --classic && return 0
+
+    print_warning "l'installation de Visual Studio Code avec snap a échoué"
+    return 1
+}
+
+# Installs this theme in every VS Code profile of the given user. VS Code also installs the GitHub
+# Theme extension from the Marketplace when it is missing, because the theme declares it as a dependency.
+install_theme_for_user()
+{
+    local user_name="$1"
+
+    list_vscode_profiles "$user_name" | while IFS= read -r profile_name
+    do
+        echo "Installation du thème GitHub Dark Perso pour $user_name, profil VS Code « $(print_profile_label "$profile_name") »..."
+
+        # --force reinstalls the theme when the package is reinstalled with the same version number
+        run_vscode_as_user "$user_name" "$profile_name" --install-extension "$THEME_VSIX_PATH" --force \
+            || print_warning "le thème n'a pas pu être installé pour $user_name, profil « $(print_profile_label "$profile_name") »"
+    done
+}
+
+main()
+{
+    local target_users
+
+    install_vscode_if_missing || return 0
+    target_users="$(list_target_users)"
+
+    if [ -z "$target_users" ]; then
+        print_warning "aucun utilisateur trouvé, installez le thème vous-même avec : code --install-extension $THEME_VSIX_PATH"
+        return 0
+    fi
+
+    for user_name in $target_users
+    do
+        install_theme_for_user "$user_name"
+    done
+
+    echo "Relancez VS Code puis choisissez le thème « GitHub Dark Perso » (Ctrl+K Ctrl+T)."
+}
+
+
+if [ "$1" = "configure" ]; then
+    main
+fi
+
+exit 0

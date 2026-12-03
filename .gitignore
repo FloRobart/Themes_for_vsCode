@@ -6,4 +6,8 @@
 *.ini
 
 # fichier compiler C
-.exe
+*.exe
+
+# Fichiers générés par build.sh
+build/
+dist/

@@ -1,0 +1,17 @@
+Package: @PACKAGE_NAME@
+Version: @VERSION@
+Architecture: all
+Maintainer: Floris Robart <florobart.github@gmail.com>
+Installed-Size: @INSTALLED_SIZE@
+Depends: code | snapd, python3
+Section: editors
+Priority: optional
+Homepage: https://github.com/FloRobart/Themes_for_vsCode
+Description: AMOLED dark theme with a pure black background for VS Code
+ GitHub Dark Perso is a Visual Studio Code color theme based on the GitHub
+ Theme extension, with a pure black background for AMOLED screens and very
+ visible comments.
+ .
+ The theme and the GitHub Theme extension are installed in every VS Code
+ profile of the user who installs this package and of every local user who
+ already uses VS Code. When VS Code is missing, it is installed with snap.
